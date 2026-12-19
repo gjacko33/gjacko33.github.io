@@ -4,7 +4,7 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
 
 async function download() {   // archive.bin = 16 bytes salt, 12 bytes iv, encrypted gzip
-  const r = await fetch('archive.bin')
+  const r = await fetch('archive.bin?v=2a7fe9c2f4bdb3abc83b3db9')
   if (!r.ok) throw new Error(r.status)
   return new Uint8Array(await r.arrayBuffer())
 }
@@ -44,7 +44,7 @@ const source = {
     sessionStorage.setItem('stryde-open', b64(raw))
     return { ok: true }
   },
-  enter: () => location.replace('gallery.html' + location.hash),
+  enter: () => location.replace('gallery.html?v=2a7fe9c2f4bdb3abc83b3db9' + location.hash),
   async archive() {
     const key = sessionStorage.getItem('stryde-open'), data = key && await decrypt(await download(), unb64(key))
     if (!data) location.replace('./')
