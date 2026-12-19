@@ -1,4 +1,15 @@
 // Website version: no server and no PIN, so anyone with the address can open it.
+
+// Browsers may keep an old page for 10 minutes. If a newer one is published, load it, once per version.
+const VERSION = 'mxua749z'   // publish.mjs fills this in
+function reloadFor(version) {
+  if (sessionStorage.getItem('stryde-version') === version) return
+  sessionStorage.setItem('stryde-version', version)
+  location.reload()
+}
+if (document.getElementById('pin')) reloadFor(VERSION)   // an old saved PIN page
+fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(v => { if (v !== VERSION) reloadFor(v) }).catch(() => {})
+
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n })
 const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0 }
 
@@ -20,7 +31,7 @@ function zip(files) {
 
 const source = {
   async archive() {
-    const r = await fetch('archive.bin?v=ace498545ce1')
+    const r = await fetch('archive.bin?v=mxua749z')
     if (!r.ok) throw new Error(r.status)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
   },
