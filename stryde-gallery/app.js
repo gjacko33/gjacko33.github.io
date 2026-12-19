@@ -18,7 +18,9 @@ async function load() {
   const data = await source.archive()
   if (!data) return new Promise(() => {})   // locked: the page is already going to the PIN page
   ;({ shoots, logos } = data)
-  if (!source.refresh) $('refresh').replaceWith(Object.assign(document.createElement('span'), { className: 'updated', textContent: `Updated ${new Date(data.built).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}` }))
+  $('updated').textContent = `Updated ${new Date(data.built).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
+  $('updated').hidden = false
+  if (!source.refresh) $('refresh')?.remove()
   for (const s of shoots) {
     s.words = words([s.client, s.title, s.path, s.d, s.y, s.m, s.m && MONTHS[s.m - 1], s.m && ID[s.m - 1]].filter(Boolean).join(' '))
     s.files = s.photos.map(p => p[1].toLowerCase()).join('\n')
@@ -29,8 +31,8 @@ const logo = c => {
   const names = c.split(' x ')   // a joint client shows both logos
   return names.every(n => logos[slug(n)]) ? names.map(n => `<img src="${logos[slug(n)]}" alt="${esc(n)}">`).join('') : ''
 }
-const driveLinks = s => `<a class="link" href="${folderUrl(s.id)}" target="_blank" rel="noreferrer">Open in Drive</a>` +
-  (s.raw ? `<a class="link" href="${folderUrl(s.raw)}" target="_blank" rel="noreferrer" title="${esc(s.rawPath)}">View RAW folder</a>` : '')
+const driveLinks = s => `<a class="link" href="${folderUrl(s.id)}" target="_blank" rel="noreferrer">Open in Drive <i>↗</i></a>` +
+  (s.raw ? `<a class="link" href="${folderUrl(s.raw)}" target="_blank" rel="noreferrer" title="${esc(s.rawPath)}">View RAW folder <i>↗</i></a>` : '')
 
 function filtered(f, skip) {
   const tokens = words(f.q || '')
@@ -82,7 +84,7 @@ function renderBrowse(f) {
 const NONE = '<div class="empty"><b>No matching photos</b>Try another word, or clear the filters.</div>'
 const card = (href, cover, title, text) => `<a class="card" href="${esc(href)}">
   <span class="card__cover"><img src="${source.thumb(cover[0])}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></span>
-  <b>${esc(title)}</b><span>${text}</span></a>`
+  <span class="card__text"><b>${esc(title)}</b>${text}</span></a>`
 
 function clientPage(list) {
   const c = list[0].client, years = [...Map.groupBy(list, s => s.y)]
@@ -130,6 +132,7 @@ function route() {
   else renderBrowse(f)
   $('folder').hidden = !folder
   $('browse').hidden = !!folder
+  document.querySelector('.nav__link').toggleAttribute('aria-current', !folder && !f.k)
   document.title = (folder ? `${folder.client}: ${folder.title} | ` : f.k ? `${f.k} | ` : '') + 'Stryde Gallery'
   scrollTo(0, clicked ? 0 : scrolls.get(location.hash) || 0)
   clicked = false
@@ -195,7 +198,7 @@ $('box').onkeydown = e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key =
 document.addEventListener('error', e => {
   if (e.target.closest?.('.card__cover, .photo__open')) e.target.outerHTML = '<span class="broken">Photo could not load</span>'
 }, true)
-$('refresh').onclick = async () => {
+if ($('refresh')) $('refresh').onclick = async () => {
   const b = $('refresh')
   b.disabled = true
   b.textContent = 'Checking Drive…'
