@@ -1,20 +1,4 @@
-// Website version: no server, so the archive is an encrypted file that opens with the PIN.
-// shortcut: a 6-digit PIN can be guessed offline, use a long password if the archive must stay secret.
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
-
-async function download() {   // archive.bin = 16 bytes salt, 12 bytes iv, encrypted gzip
-  const r = await fetch('archive.bin?v=2a7fe9c2f4bdb3abc83b3db9')
-  if (!r.ok) throw new Error(r.status)
-  return new Uint8Array(await r.arrayBuffer())
-}
-
-async function decrypt(file, rawKey) {
-  const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt'])
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(16, 28) }, key, file.subarray(28)).catch(() => null)
-  return plain && new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
-}
-
+// Website version: no server and no PIN, so anyone with the address can open it.
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n })
 const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0 }
 
@@ -35,20 +19,10 @@ function zip(files) {
 }
 
 const source = {
-  offline: 'The archive did not load. Check your connection and try again.',
-  async login(pin) {
-    const file = await download()
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits'])
-    const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: file.subarray(0, 16), iterations: 600000 }, base, 256)
-    if (!await decrypt(file, raw)) return {}
-    sessionStorage.setItem('stryde-open', b64(raw))
-    return { ok: true }
-  },
-  enter: () => location.replace('gallery.html?v=2a7fe9c2f4bdb3abc83b3db9' + location.hash),
   async archive() {
-    const key = sessionStorage.getItem('stryde-open'), data = key && await decrypt(await download(), unb64(key))
-    if (!data) location.replace('./')
-    return data
+    const r = await fetch('archive.bin?v=ace498545ce1')
+    if (!r.ok) throw new Error(r.status)
+    return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
   },
   thumb: id => `https://lh3.googleusercontent.com/d/${id}=w480-rw-l70`,
   preview: id => `https://lh3.googleusercontent.com/d/${id}=w1600-rw-l75`,

@@ -9,43 +9,52 @@
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="logos/stryde.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2a7fe9c2f4bdb3abc83b3db9">
+<link rel="stylesheet" href="app.css?v=ace498545ce1">
 </head>
-<body class="login">
-<main>
-  <img class="login__bolt" src="bolt.webp" alt="" width="260" height="260">
-  <h1>Stryde <span class="grad-text">Gallery</span></h1>
-  <form id="f">
-    <label for="pin">Enter the 6-digit PIN</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" required autofocus aria-describedby="msg">
-    <p id="msg" role="alert"></p>
-    <button class="btn btn--grad">Enter</button>
-  </form>
+<body>
+<header class="nav">
+  <div class="nav__inner">
+    <a href="#/" class="logo" aria-label="Stryde Gallery, home"><img src="logos/stryde.png" alt=""><span>TRYDE</span><em>Gallery</em></a>
+    <button class="btn btn--line" id="refresh" title="Check Drive for new graded folders">Refresh</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="browse">
+    <div class="top">
+      <h1 id="heading">Graded <span class="grad-text">archive</span></h1>
+      <form class="search" role="search" id="searchform">
+        <input id="q" type="search" placeholder="Search client, date, file name" aria-label="Search photos" autocomplete="off">
+      </form>
+      <div class="filters" id="filters">
+        <label>Client<select name="k"></select></label>
+        <label>Year<select name="y"></select></label>
+        <label>Month<select name="m"></select></label>
+        <label>Day<select name="d"></select></label>
+        <button type="button" class="link" id="clear" hidden>Clear filters</button>
+      </div>
+      <p class="count" id="count" aria-live="polite">Loading archive…</p>
+    </div>
+    <div class="clients" id="clients"></div>
+    <div id="results"></div>
+  </section>
+  <section id="folder" hidden></section>
 </main>
-<script src="source.js?v=2a7fe9c2f4bdb3abc83b3db9"></script>
-<script>
-const pin = document.getElementById('pin'), msg = document.getElementById('msg'), form = document.getElementById('f')
-let busy = false
-form.onsubmit = async e => {
-  e.preventDefault()
-  if (busy) return
-  busy = true
-  try {
-    const { ok, wait } = await source.login(pin.value)
-    if (ok) return source.enter()
-    msg.textContent = wait ? `Too many tries. Try again in ${wait} seconds.` : 'Wrong PIN. Try again.'
-  } catch {
-    msg.textContent = source.offline
-  }
-  busy = false
-  pin.value = ''
-  pin.focus()
-}
-pin.oninput = () => {
-  pin.value = pin.value.replace(/\D/g, '')
-  if (pin.value) msg.textContent = ''
-  if (pin.value.length === 6) form.requestSubmit()
-}
-</script>
+
+<dialog id="box" aria-label="Photo preview">
+  <div class="box__bar">
+    <p><b id="boxname"></b><span id="boxpos"></span></p>
+    <a class="link" id="boxdrive" target="_blank" rel="noreferrer">Open in Drive</a>
+    <a class="btn btn--grad" id="boxdl" download>Download</a>
+    <button class="btn btn--line" id="boxclose">Close</button>
+  </div>
+  <div class="box__stage">
+    <button class="box__nav" id="prev" aria-label="Previous photo">‹</button>
+    <img id="boximg" alt="" crossorigin="anonymous">
+    <button class="box__nav" id="next" aria-label="Next photo">›</button>
+  </div>
+</dialog>
+<script src="source.js?v=ace498545ce1"></script>
+<script src="app.js?v=ace498545ce1"></script>
 </body>
 </html>
