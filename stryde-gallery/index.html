@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Stryde Gallery</title>
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="logos/stryde.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="login">
+<main>
+  <img class="login__bolt" src="bolt.webp" alt="" width="260" height="260">
+  <h1>Stryde <span class="grad-text">Gallery</span></h1>
+  <form id="f">
+    <label for="pin">Enter the 6-digit PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" required autofocus aria-describedby="msg">
+    <p id="msg" role="alert"></p>
+    <button class="btn btn--grad">Enter</button>
+  </form>
+</main>
+<script src="source.js"></script>
+<script>
+const pin = document.getElementById('pin'), msg = document.getElementById('msg'), form = document.getElementById('f')
+let busy = false
+msg.textContent = source.notice || ''
+form.onsubmit = async e => {
+  e.preventDefault()
+  if (busy) return
+  busy = true
+  try {
+    const { ok, wait, message } = await source.login(pin.value)
+    if (ok) return source.enter()
+    msg.textContent = message || (wait ? `Too many tries. Try again in ${wait} seconds.` : 'Wrong PIN. Try again.')
+  } catch {
+    msg.textContent = source.offline
+  }
+  busy = false
+  pin.value = ''
+  pin.focus()
+}
+pin.oninput = () => {
+  pin.value = pin.value.replace(/\D/g, '')
+  if (pin.value) msg.textContent = ''
+  if (pin.value.length === 6) form.requestSubmit()
+}
+</script>
+</body>
+</html>
