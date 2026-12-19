@@ -1,19 +1,17 @@
-// Website version: no server, so the archive is an encrypted file. Opening it takes the private link (a random key,
-// saved on this device after the first visit) and the PIN together. A PIN alone could be guessed offline.
-const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+// Website version: no server, so the archive is an encrypted file that opens with the PIN.
+// shortcut: a 6-digit PIN can be guessed offline, use a long password if the archive must stay secret.
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
-const link = location.hash.match(/^#k=([\w-]{43})$/)
-if (link) {
-  localStorage.setItem('stryde-link', link[1])
-  history.replaceState(null, '', location.pathname)
-}
 
-async function decrypt(rawKey) {
+async function download() {   // archive.bin = 16 bytes salt, 12 bytes iv, encrypted gzip
   const r = await fetch('archive.bin')
   if (!r.ok) throw new Error(r.status)
-  const file = new Uint8Array(await r.arrayBuffer())
+  return new Uint8Array(await r.arrayBuffer())
+}
+
+async function decrypt(file, rawKey) {
   const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt'])
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(0, 12) }, key, file.subarray(12)).catch(() => null)
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(16, 28) }, key, file.subarray(28)).catch(() => null)
   return plain && new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
 }
 
@@ -38,19 +36,17 @@ function zip(files) {
 
 const source = {
   offline: 'The archive did not load. Check your connection and try again.',
-  notice: localStorage.getItem('stryde-link') ? '' : 'This device is not set up yet. Open your private link here once.',
   async login(pin) {
-    const saved = localStorage.getItem('stryde-link')
-    if (!saved) return { message: source.notice }
+    const file = await download()
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits'])
-    const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saved), iterations: 600000 }, base, 256)
-    if (!await decrypt(raw)) return {}
+    const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: file.subarray(0, 16), iterations: 600000 }, base, 256)
+    if (!await decrypt(file, raw)) return {}
     sessionStorage.setItem('stryde-open', b64(raw))
     return { ok: true }
   },
   enter: () => location.replace('gallery.html' + location.hash),
   async archive() {
-    const key = sessionStorage.getItem('stryde-open'), data = key && await decrypt(unb64(key))
+    const key = sessionStorage.getItem('stryde-open'), data = key && await decrypt(await download(), unb64(key))
     if (!data) location.replace('./')
     return data
   },

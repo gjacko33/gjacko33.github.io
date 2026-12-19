@@ -26,15 +26,14 @@
 <script>
 const pin = document.getElementById('pin'), msg = document.getElementById('msg'), form = document.getElementById('f')
 let busy = false
-msg.textContent = source.notice || ''
 form.onsubmit = async e => {
   e.preventDefault()
   if (busy) return
   busy = true
   try {
-    const { ok, wait, message } = await source.login(pin.value)
+    const { ok, wait } = await source.login(pin.value)
     if (ok) return source.enter()
-    msg.textContent = message || (wait ? `Too many tries. Try again in ${wait} seconds.` : 'Wrong PIN. Try again.')
+    msg.textContent = wait ? `Too many tries. Try again in ${wait} seconds.` : 'Wrong PIN. Try again.'
   } catch {
     msg.textContent = source.offline
   }
