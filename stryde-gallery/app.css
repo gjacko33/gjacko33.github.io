@@ -201,6 +201,6 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
   .toast{top:140px}
 }
 @media (max-width:350px){
-  .actions .btn--line .ico{display:none}.photo__row>*{gap:6px;padding:0 4px}.photo__row a{flex-basis:44px}
+  .actions .ico{display:none}.photo__row>*{gap:6px;padding:0 4px}.photo__row a{flex-basis:44px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
