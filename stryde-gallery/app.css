@@ -48,7 +48,17 @@ p{margin:0}
 .chip{margin-bottom:20px;color:var(--mute);font-size:16px}
 .hero h1{font-size:clamp(44px,7vw,88px);font-weight:400;letter-spacing:-.04em;line-height:1}
 .hero__sub{max-width:600px;margin-top:24px;font-size:19px;color:var(--mute);text-wrap:pretty}
-.hero__bolt{width:clamp(150px,19vw,230px);height:auto;mix-blend-mode:screen;pointer-events:none}
+.hero__bolt{position:relative;flex:none;width:clamp(150px,19vw,230px);pointer-events:none}
+.hero__bolt img{position:relative;width:100%;height:auto;mix-blend-mode:screen;animation:land .45s var(--ease) both,struck 6s .12s infinite}
+/* Lightning runs down behind the bolt, the bolt lights up twice, then rests. Two flashes per strike keeps it safe for people sensitive to flicker. */
+.hero__bolt svg{position:absolute;left:-15%;top:-34%;width:130%;height:140%;overflow:visible;fill:none;stroke:#FFF6B0;stroke-width:3;stroke-linejoin:bevel;filter:drop-shadow(0 0 6px #FFD000) drop-shadow(0 0 18px #FF9F00)}
+.hero__bolt path{vector-effect:non-scaling-stroke;stroke-dasharray:1;opacity:0;animation:lightning 6s infinite}
+.hero__bolt path+path{stroke-width:1.5;animation-delay:.05s}
+.hero::before{animation:glow 6s .12s infinite}
+@keyframes land{from{opacity:0;transform:translateY(-70px) scale(1.08)}}
+@keyframes lightning{0%{opacity:1;stroke-dashoffset:1}2%{opacity:1;stroke-dashoffset:0}4%{opacity:.15}7%{opacity:.9}12%,100%{opacity:0;stroke-dashoffset:0}}
+@keyframes struck{0%,14%,100%{filter:none;translate:0}1.5%{filter:brightness(2.2) saturate(.7);translate:0 7px}3%{translate:-4px -2px}4.5%{filter:brightness(1);translate:3px 1px}7%{filter:brightness(1.7);translate:-2px 0}9%{translate:0}}
+@keyframes glow{0%,14%,100%{opacity:1;filter:none}1.5%{filter:brightness(3)}4.5%{filter:brightness(1.2)}7%{filter:brightness(2.2)}}
 
 .tools{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr)) auto;align-items:end;gap:20px 14px;margin-top:40px;padding:24px;border:1px solid var(--line);border-radius:var(--r);background:var(--ink-2)}
 .tools--inner{margin-top:24px}
@@ -69,13 +79,13 @@ select{padding:0 38px 0 14px;appearance:none;background-image:url("data:image/sv
 .client,.card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--ink-2);color:var(--mute);font-size:16px;line-height:1.5;transition:transform .45s var(--ease),border-color .3s}
 .client:hover,.card:hover{transform:translateY(-4px);border-color:var(--y)}
 .client__logo{height:140px;background:#000;border-bottom:1px solid var(--line);display:grid;place-items:center;padding:26px;font:500 24px/1.15 var(--head);letter-spacing:-.02em;text-align:center;color:#fff}
-.client__logo b{display:none}
 .client__logo img{max-height:80px;max-width:100%;object-fit:contain}
 .client__logo:has(img+img){grid-template-columns:3fr 1fr;gap:14px}
 .card__cover{display:block;aspect-ratio:4/3;overflow:hidden;background:var(--ink-3)}
 .card__cover img{width:100%;height:100%;object-fit:cover}
 .client__text,.card__text{padding:20px 22px 22px}
 .client__text span{display:block}
+.client i{font-style:normal}
 .client__text b,.card__text b{display:block;margin-bottom:6px;color:#fff;font:600 20px/1.25 var(--head);overflow-wrap:anywhere}
 
 .trail{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding-top:32px}
@@ -179,17 +189,12 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
   .tools--inner{grid-template-columns:minmax(0,1fr) auto}.tools--inner .tools__q{grid-column:1}.tools--inner .btn{grid-column:2}
   .tools--inner label:not(.tools__q){display:none}
   .bar{gap:14px;margin-top:40px}.bar label{width:100%;grid-template-columns:auto minmax(0,1fr)}
-  .cards,.photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .clients,.cards,.photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .photos{gap:28px 12px}
-  /* One client per line: logo left, name right, so names and dates never break across lines */
-  .clients{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:20px}
-  .client{flex-direction:row;align-items:stretch;border-radius:14px}
-  .client__logo{flex:none;width:112px;height:auto;min-height:76px;padding:12px;border-bottom:0;border-right:1px solid var(--line)}
-  .client__logo img{max-height:44px}.client__logo:has(img+img){gap:8px}
-  .client__logo span{display:none}.client__logo b{display:block;font-weight:500;font-size:26px}
-  .client__text{display:flex;flex-wrap:wrap;align-content:center;gap:2px 14px;padding:10px 16px;font-size:15px}
-  .client__text b{flex:1 0 100%;margin:0;font-size:18px}
-  .card__text{padding:12px 12px 14px;font-size:15px}.card__text b{font-size:17px}
+  .clients{margin-top:20px}
+  .client__logo{height:96px;padding:14px;font-size:18px}.client__logo img{max-height:52px}.client__logo:has(img+img){gap:8px}
+  .client i{display:none}
+  .client__text,.card__text{padding:12px 12px 14px;font-size:15px}.client__text b,.card__text b{font-size:17px}
   .trail{padding-top:24px}.head{margin-top:32px}
   .actions{gap:8px;margin-top:20px}.actions .btn{flex:1 1 auto;padding:0 10px}.actions .btn--grad{flex-basis:100%}.actions i{display:none}.crumbs{display:none}
   .photo__row{flex-wrap:nowrap}.photo__row>*{min-height:44px}.photo__row a{flex:0 0 48px;padding:0}.photo__row a:only-child{flex:1}.photo__row label+a span{display:none}
@@ -206,4 +211,4 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
 @media (max-width:350px){
   .actions .ico{display:none}.photo__row>*{gap:6px;padding:0 4px}.photo__row a{flex-basis:44px}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

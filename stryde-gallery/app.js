@@ -84,8 +84,8 @@ const SORT = {
 }
 function renderClients() {
   $('clients').innerHTML = [...Map.groupBy(shoots, s => s.client)].sort((a, b) => az(a[0], b[0])).sort(SORT[$('sort').value]).map(([c, list]) => `<a class="client" href="${esc(link({ k: c }))}">
-      <span class="client__logo">${logo(c) || `<span>${esc(c)}</span><b aria-hidden="true">${esc(c[0])}</b>`}</span>
-      <span class="client__text"><b>${esc(c)}</b><span>${count(sum(list), 'photo')}</span><span>Latest: ${dateText(list[0], 3)}</span></span></a>`).join('')
+      <span class="client__logo">${logo(c) || esc(c)}</span>
+      <span class="client__text"><b>${esc(c)}</b><span>${count(sum(list), 'photo')}</span><span><i>Latest: </i>${dateText(list[0], 3)}</span></span></a>`).join('')
 }
 
 function renderBrowse(f) {
