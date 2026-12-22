@@ -84,8 +84,8 @@ const SORT = {
 }
 function renderClients() {
   $('clients').innerHTML = [...Map.groupBy(shoots, s => s.client)].sort((a, b) => az(a[0], b[0])).sort(SORT[$('sort').value]).map(([c, list]) => `<a class="client" href="${esc(link({ k: c }))}">
-      <span class="client__logo">${logo(c) || esc(c)}</span>
-      <span class="client__text"><b>${esc(c)}</b>${count(sum(list), 'photo')}<br>Latest: ${dateText(list[0], 3)}</span></a>`).join('')
+      <span class="client__logo">${logo(c) || `<span>${esc(c)}</span><b aria-hidden="true">${esc(c[0])}</b>`}</span>
+      <span class="client__text"><b>${esc(c)}</b><span>${count(sum(list), 'photo')}</span><span>Latest: ${dateText(list[0], 3)}</span></span></a>`).join('')
 }
 
 function renderBrowse(f) {
@@ -131,17 +131,18 @@ const shootCard = s => card(`#/f/${s.id}`, s.photos[0], s.title, `${s.d ? dateTe
 const monthPage = list => `<div class="head"><h1>${monthTitle(list[0])}</h1><p>${esc(list[0].client)}, ${total(list)}. Choose a photo shoot to see its photos.</p></div><div class="cards">${list.map(shootCard).join('')}</div>`
 
 const size = bytes => bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${+(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB` : `${(bytes / 1e9).toFixed(1)} GB`
+// The parts in <i> are left out on phones, so all the buttons fit in two short rows.
 const tools = s => `<div class="actions">
-  <a class="tool tool--main" href="zip/${s.id}" data-zip="${s.id}" download>${ico('dl')}<b>Download ${s.photos.length > 1 ? `all ${s.photos.length} photos` : 'this photo'}</b><span>One zip file, ${size(s.photos.reduce((n, p) => n + p[2], 0))}</span></a>
-  <a class="tool" href="${folderUrl(s.id)}" target="_blank" rel="noreferrer">${ico('ext')}<b>Open in Google Drive</b><span>The folder with these photos</span></a>
-  ${s.raw ? `<a class="tool" href="${folderUrl(s.raw)}" target="_blank" rel="noreferrer" title="${esc(s.rawPath)}">${ico('ext')}<b>View RAW folder</b><span>Camera originals, not edited</span></a>` : '<p class="tool tool--none"><b>No RAW folder</b><span>None was found in Drive</span></p>'}
-  <button class="tool" data-copy="${s.id}">${ico('link')}<b>Copy link</b><span>Send this photo shoot to someone</span></button></div>`
+  <a class="btn btn--grad" href="zip/${s.id}" data-zip="${s.id}" download>${ico('dl')}<span>Download ${s.photos.length > 1 ? `all ${s.photos.length} photos` : 'this photo'} (${size(s.photos.reduce((n, p) => n + p[2], 0))})</span></a>
+  <a class="btn btn--line" href="${folderUrl(s.id)}" target="_blank" rel="noreferrer" aria-label="Open in Google Drive">${ico('ext')}<span><i>Open in Google </i>Drive</span></a>
+  ${s.raw ? `<a class="btn btn--line" href="${folderUrl(s.raw)}" target="_blank" rel="noreferrer" title="${esc(s.rawPath)}" aria-label="Open RAW folder">${ico('ext')}<span><i>Open </i>RAW<i> folder</i></span></a>` : '<p class="btn btn--none">No RAW<i>&nbsp;folder</i></p>'}
+  <button class="btn btn--line" data-copy="${s.id}">${ico('link')}Copy link</button></div>`
 
 const FIRST = 20, expanded = new Set(), picked = new Map()   // picked: photo id -> photo
 const tile = (s, p, i) => `<div class="photo">
   <button class="photo__open" data-set="${s.id}" data-i="${i}" aria-label="Open ${esc(p[1])}"><img src="${source.thumb(p[0])}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></button>
   <p><span title="${esc(p[1])}">${esc(p[1])}</span>${size(p[2])}</p>
-  <div class="photo__row">${source.saveZip ? `<label><input type="checkbox" data-pick="${s.id}" data-n="${i}" aria-label="Select ${esc(p[1])}"${picked.has(p[0]) ? ' checked' : ''}>Select</label>` : ''}<a href="${source.original(p[0])}" data-one download aria-label="Download ${esc(p[1])}">${ico('dl')}Download</a></div></div>`
+  <div class="photo__row">${source.saveZip ? `<label><input type="checkbox" data-pick="${s.id}" data-n="${i}" aria-label="Select ${esc(p[1])}"${picked.has(p[0]) ? ' checked' : ''}>Select</label>` : ''}<a href="${source.original(p[0])}" data-one download aria-label="Download ${esc(p[1])}">${ico('dl')}<span>Download</span></a></div></div>`
 const photos = s => {
   const n = expanded.has(s.id) ? s.photos.length : FIRST
   return `<div class="photos">${s.photos.slice(0, n).map((p, i) => tile(s, p, i)).join('')}</div>${s.photos.length > n ? `<button class="btn btn--line more" data-more="${s.id}">Show all ${s.photos.length} photos</button>` : ''}`
@@ -398,11 +399,6 @@ stage.onpointerup = e => {
 }
 addEventListener('resize', () => { if ($('box').open) place() })
 
-$('helpselect').hidden = !source.saveZip
-$('helpopen').onclick = () => openDialog($('help'))
-$('helpclose').onclick = () => $('help').close()
-$('help').onclick = e => { if (e.target === $('help')) $('help').close() }
-$('help').onclose = closed
 $('skip').onclick = e => { e.preventDefault(); $('main').focus() }
 $('totop').onclick = () => { scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
 addEventListener('scroll', () => { $('float').hidden = scrollY < innerHeight * 1.2 }, { passive: true })
