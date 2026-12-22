@@ -11,6 +11,8 @@ const dateText = (s, len) => [s.d, s.m && MONTHS[s.m - 1].slice(0, len), s.y].fi
 const ico = name => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"/></svg>`
 const sum = list => list.reduce((n, s) => n + s.photos.length, 0)
 
+// The address of the comment script (comments/Code.gs). Empty: no comment box, and the viewer links to Drive instead.
+const COMMENTS = ''
 let shoots = [], logos = {}, current = null, at = 0
 const form = $('tools')
 const sel = Object.fromEntries([...form.querySelectorAll('select')].map(e => [e.name, e]))
@@ -146,7 +148,7 @@ const FIRST = 20, expanded = new Set(), picked = new Map()   // picked: photo id
 const tile = (s, p, i) => `<div class="photo">
   <button class="photo__open" data-set="${s.id}" data-i="${i}" aria-label="Open ${esc(p[1])}"><img src="${source.thumb(p[0])}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></button>
   <p><span title="${esc(p[1])}">${esc(p[1])}</span>${size(p[2])}</p>
-  <div class="photo__row">${source.saveZip ? `<label><input type="checkbox" data-pick="${s.id}" data-n="${i}" aria-label="Select ${esc(p[1])}"${picked.has(p[0]) ? ' checked' : ''}>Select</label>` : ''}<a href="${source.original(p[0])}" data-one download aria-label="Download ${esc(p[1])}">${ico('dl')}Download</a></div></div>`
+  <div class="photo__row">${source.saveZip ? `<label><input type="checkbox" data-pick="${s.id}" data-n="${i}" aria-label="Select ${esc(p[1])}"${picked.has(p[0]) ? ' checked' : ''}>Select</label>` : ''}<a href="${source.original(p[0])}" data-one download aria-label="Download ${esc(p[1])}">${ico('dl')}Download</a></div>${noteButton(s, p[0], i)}</div>`
 const photos = s => {
   const n = expanded.has(s.id) ? s.photos.length : FIRST
   return `<div class="photos">${s.photos.slice(0, n).map((p, i) => tile(s, p, i)).join('')}</div>${s.photos.length > n ? `<button class="btn btn--line more" data-more="${s.id}">Show all ${s.photos.length} photos</button>` : ''}`
@@ -208,6 +210,7 @@ function show(i) {
   $('prev').disabled = $('next').disabled = list.length < 2
   $('boxdl').href = source.original(id)
   fit()
+  renderTalk()
   $('boxdrive').href = `https://drive.google.com/file/d/${id}/view`
 }
 
@@ -222,9 +225,10 @@ const closed = () => { if (history.state?.dialog) history.back() }
 let toastTimer
 function toast(text) {
   $('toast').textContent = text
-  $('toast').hidden = false
+  $('toast').hidePopover()   // shown again, so it is on top of an open photo
+  $('toast').showPopover()
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { $('toast').hidden = true }, 9000)
+  toastTimer = setTimeout(() => { $('toast').hidePopover() }, 9000)
 }
 
 function renderTray() {
@@ -255,7 +259,7 @@ document.addEventListener('click', e => {
     saveZip(z, s, `${s.client} ${date} ${s.title}`)
   } else if (z || on('one')) toast('Your download is starting. Look in the Downloads folder.')
   if (j) $('set-' + j.dataset.jump).scrollIntoView()
-  if (b) { current = byId(b.dataset.set); show(+b.dataset.i); openDialog($('box')) }
+  if (b) { current = byId(b.dataset.set); show(+b.dataset.i); openDialog($('box')); if (Date.now() - notesAt > 60000) loadNotes() }
   if (c) {
     const url = `${location.origin}${location.pathname}#/f/${c.dataset.copy}`
     navigator.clipboard.writeText(url).then(() => toast('Link copied. Paste it into a message or email.'), () => prompt('Copy this link:', url))
@@ -312,7 +316,7 @@ $('box').onclose = () => {
   document.querySelector(`main > :not([hidden]) [data-set="${current.id}"][data-i="${at}"]`)?.focus()
 }
 $('box').onkeydown = e => {
-  if (e.metaKey || e.ctrlKey) return
+  if (e.metaKey || e.ctrlKey || e.target.matches('input, textarea')) return
   if (e.key === 'ArrowLeft') show(at - 1)
   if (e.key === 'ArrowRight') show(at + 1)
   if (e.key === '+' || e.key === '=') zoomBy(1.5)
@@ -361,7 +365,7 @@ $('zoomin').onclick = () => zoomBy(1.5)
 $('zoomout').onclick = () => zoomBy(1 / 1.5)
 $('zoomfit').onclick = fit
 $('box').addEventListener('wheel', e => {
-  e.preventDefault()   // also stops a pinch over the buttons from zooming the whole page
+  if (stage.contains(e.target) || e.ctrlKey) e.preventDefault()   // a pinch over the buttons must not zoom the whole page
   if (stage.contains(e.target)) zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * (e.ctrlKey ? .012 : .005)), e.clientX, e.clientY)
 }, { passive: false })
 const spread = ([a, b]) => ({ d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
@@ -403,6 +407,100 @@ stage.onpointerup = e => {
 }
 addEventListener('resize', () => { if ($('box').open) place() })
 
+// Comments: everyone sees the same list. The browser that wrote a comment keeps its key, so it can delete it.
+let notes = [], notesAt = 0, notesState = 'loading'
+const drafts = new Map(), saved = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } }
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+const notesOn = id => notes.filter(n => n.photo === id)
+function noteButton(s, id, i) {
+  const n = COMMENTS ? notesOn(id).length : 0
+  return `<button class="photo__notes" data-set="${s.id}" data-i="${i}" data-notes="${id}"${n ? '' : ' hidden'}>${ico('chat')}<span>${count(n, 'comment')}</span></button>`
+}
+async function talkTo(body) {
+  const r = await fetch(COMMENTS, body && { method: 'POST', body: JSON.stringify(body) }), data = await r.json()   // sent as plain text: Google's script cannot answer the check a browser makes for JSON
+  if (!r.ok || data.error) throw new Error(data.error || r.status)
+  return data
+}
+async function loadNotes() {
+  if (!COMMENTS) return
+  try {
+    notes = await talkTo()
+    notesAt = Date.now()
+    notesState = 'ready'
+  } catch {
+    if (notesState !== 'ready') notesState = 'failed'
+  }
+  notesChanged()
+}
+function notesChanged() {
+  for (const b of document.querySelectorAll('[data-notes]')) {
+    const n = notesOn(b.dataset.notes).length
+    b.hidden = !n
+    b.querySelector('span').textContent = count(n, 'comment')
+  }
+  if (current) renderTalk(true)
+}
+function renderTalk(same) {
+  if (!COMMENTS) return
+  const id = current.photos[at][0], list = notesOn(id).sort((a, b) => a.time - b.time), mine = saved('stryde-comments', {})
+  $('talkinfo').textContent = notesState === 'loading' ? 'Loading comments…' : notesState === 'failed' ? 'Comments could not load. Check your internet, then open the photo again.' : list.length ? `${count(list.length, 'comment')} on this photo` : 'No comments on this photo yet.'
+  $('talklist').innerHTML = list.map(n => `<li><p><b>${esc(n.name)}</b> <time>${new Date(n.time).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>${mine[n.id] ? `<button class="link" data-forget="${n.id}">Delete</button>` : ''}</p>${esc(n.text)}</li>`).join('')
+  $('talklist').hidden = !list.length
+  $('talklist').scrollTop = 1e6
+  if (!same) $('talktext').value = drafts.get(id) || ''
+  if (current) requestAnimationFrame(() => $('box').open && place())   // the list changes the room left for the photo
+}
+$('talk').hidden = !COMMENTS
+$('boxdrive').hidden = $('helpdrive').hidden = !!COMMENTS
+$('helptalk').hidden = !COMMENTS
+$('talkname').value = saved('stryde-name', '')
+$('talk').classList.toggle('is-named', !!$('talkname').value)   // phones hide the name field once it is known, until you start writing
+$('talktext').oninput = () => drafts.set(current.photos[at][0], $('talktext').value)
+$('talkform').addEventListener('focusin', () => $('talk').classList.add('is-open'))
+$('talkform').onsubmit = async e => {
+  e.preventDefault()
+  const s = current, [photo, file] = s.photos[at], name = $('talkname').value.trim(), text = $('talktext').value.trim(), send = $('talksend')
+  if (!name || !text) return $(name ? 'talktext' : 'talkname').focus()
+  if (send.disabled) return
+  const last = saved('stryde-sending', {}), retry = last.photo === photo && last.text === text   // the same comment again after an error keeps its id, so it is saved once
+  const note = { id: retry ? last.id : crypto.randomUUID(), key: retry ? last.key : crypto.randomUUID(), photo, text }
+  store('stryde-sending', note)
+  store('stryde-name', name)
+  send.disabled = true
+  send.textContent = 'Sending…'
+  try {
+    await talkTo({ ...note, name, shoot: s.id, where: [s.client, s.title, file].join(' / ') })
+    store('stryde-comments', { ...saved('stryde-comments', {}), [note.id]: note.key })
+    store('stryde-sending', {})
+    if (!notes.some(n => n.id === note.id)) notes.push({ id: note.id, photo, name, text, time: Date.now() })
+    drafts.delete(photo)
+    if (current.photos[at][0] === photo) $('talktext').value = ''
+    notesChanged()
+    $('talk').className = 'talk is-named'
+    toast('Comment sent. Thank you.')
+  } catch {
+    toast('Your comment was not sent. Check your internet, then click Send again.')
+  }
+  send.disabled = false
+  send.textContent = 'Send'
+}
+$('talklist').onclick = async e => {
+  const b = e.target.closest('[data-forget]'), mine = saved('stryde-comments', {}), id = b?.dataset.forget
+  if (!b || !confirm('Delete this comment? This cannot be undone.')) return
+  b.disabled = true
+  try {
+    await talkTo({ id, key: mine[id], remove: true })
+    delete mine[id]
+    store('stryde-comments', mine)
+    notes = notes.filter(n => n.id !== id)
+    notesChanged()
+    $('talktext').focus()
+  } catch {
+    b.disabled = false
+    toast('The comment was not deleted. Check your internet and try again.')
+  }
+}
+
 $('helpselect').hidden = !source.saveZip
 $('helpopen').onclick = () => openDialog($('help'))
 $('helpclose').onclick = () => $('help').close()
@@ -430,4 +528,4 @@ if ($('refresh')) $('refresh').onclick = async () => {
   setTimeout(() => { b.textContent = 'Refresh' }, 4000)
 }
 addEventListener('hashchange', route)
-load().then(route).catch(() => { $('count').textContent = 'The archive did not load. Check that the gallery is running, then reload the page.' })
+load().then(route).then(() => { loadNotes() }).catch(() => { $('count').textContent = 'The archive did not load. Check that the gallery is running, then reload the page.' })

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&family=Inter:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=mxyecxmr">
+<link rel="stylesheet" href="app.css?v=mxyejjka">
 </head>
 <body>
 <svg hidden><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 5H5v14h14v-3M13 4h7v7m0-7-9 9"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol></svg>
@@ -68,7 +68,7 @@
   <button class="btn btn--grad" id="traysave"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg><b>Download selected</b></button>
 </div>
 <div class="float" id="float" hidden><a class="btn btn--line" id="floatback" data-back><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>Back</a><button class="btn btn--line" id="totop"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>Top</button></div>
-<p class="toast" id="toast" role="status" hidden></p>
+<p class="toast" id="toast" role="status" popover="manual"></p>
 
 <dialog id="box" aria-label="Photo viewer">
   <div class="box__bar">
@@ -89,6 +89,15 @@
     </div>
     <button class="btn btn--line" id="next">Next<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
+  <section class="talk" id="talk" aria-label="Comments" hidden>
+    <p id="talkinfo" role="status"></p>
+    <ul id="talklist"></ul>
+    <form id="talkform">
+      <input id="talkname" placeholder="Your name" aria-label="Your name" autocomplete="name" maxlength="60" required>
+      <textarea id="talktext" placeholder="Write a comment…" aria-label="Write a comment about this photo" rows="1" maxlength="2000" required></textarea>
+      <button class="btn btn--grad" id="talksend">Send</button>
+    </form>
+  </section>
 </dialog>
 
 <dialog id="help" aria-labelledby="helptitle">
@@ -97,7 +106,8 @@
     <li><b>Find your photos</b>Choose a client, then a month. You can also type a name, car or date in the search box.</li>
     <li><b>See a photo bigger</b>Click the photo. Use Previous and Next to look through the rest.</li>
     <li><b>Zoom in</b>Click + and −, scroll your mouse wheel, or pinch with two fingers. Drag the photo to move around. Click Fit to see all of it again.</li>
-    <li><b>Leave a comment</b>Open a photo and click Comment in Drive. The photo opens in Google Drive, where you sign in and write your comment.</li>
+    <li id="helptalk" hidden><b>Leave a comment</b>Click a photo. Under it, type your name and your comment, then click Send. Everyone who opens the gallery can read it.</li>
+    <li id="helpdrive"><b>Leave a comment</b>Open a photo and click Comment in Drive. The photo opens in Google Drive, where you sign in and write your comment.</li>
     <li><b>Download one photo</b>Click Download under the photo.</li>
     <li id="helpselect"><b>Download a few photos</b>Tick Select under each photo you want, then click Download selected at the bottom.</li>
     <li><b>Download a whole photo shoot</b>Click Download all. You get one zip file in your Downloads folder. Double-click it to open the photos.</li>
@@ -110,7 +120,7 @@
   </dl>
   <button class="btn btn--grad" id="helpclose">Got it</button>
 </dialog>
-<script src="source.js?v=mxyecxmr"></script>
-<script src="app.js?v=mxyecxmr"></script>
+<script src="source.js?v=mxyejjka"></script>
+<script src="app.js?v=mxyejjka"></script>
 </body>
 </html>
