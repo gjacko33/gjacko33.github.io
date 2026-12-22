@@ -467,8 +467,9 @@ function strike() {
   if (document.hidden || !sky.offsetWidth || scrollY > 300) return
   aim()
   let ms = 0, last
-  const frame = now => {   // a slow frame delays the strike instead of skipping the flash
-    ms += Math.min(34, now - (last ?? now)); last = now
+  const frame = now => {   // a slow frame may delay the hit, never skip it; the fade after it keeps real time
+    const step = now - (last ?? now)
+    ms += ms < 120 ? Math.min(34, step) : step; last = now
     drawStrike(ms)
     if (ms < 1100) requestAnimationFrame(frame)
   }
