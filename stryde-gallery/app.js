@@ -112,7 +112,7 @@ function renderBrowse(f) {
   if (home) { $('results').innerHTML = ''; return renderClients() }
   if (!list.length) return $('results').innerHTML = NONE
   if (client) return $('results').innerHTML = month ? monthPage(list) : clientPage(list)
-  $('results').innerHTML = [...Map.groupBy(list, s => s.client)].sort((a, b) => az(a[0], b[0])).map(([c, own]) => `<section class="group"><h2>${esc(c)}</h2><div class="cards">${own.map(s => card(`#/f/${s.id}`, s.photos[0], s.title, `${dateText(s)}<br>${count(s.photos.length, 'photo')}`)).join('')}</div></section>`).join('')
+  $('results').innerHTML = [...Map.groupBy(list, s => s.client)].sort((a, b) => az(a[0], b[0])).map(([c, own]) => `<section class="group"><h2>${esc(c)}</h2><div class="cards">${own.map(shootCard).join('')}</div></section>`).join('')
 }
 
 const NONE = '<div class="empty"><b>No photos found</b>Check the spelling, try fewer words, or click “Clear search and filters” above.</div>'
@@ -124,16 +124,11 @@ function clientPage(list) {
   const c = list[0].client, years = [...Map.groupBy(list, s => s.y)]
   return `<div class="head head--client"><h1>${logo(c) ? `<span class="head__logo">${logo(c)}</span>` : esc(c)}</h1><p>${logo(c) && `${esc(c)}, `}${total(list)}</p></div>` +
     years.map(([y, inYear]) => `<section class="group"><h2>${y}</h2><div class="cards">${[...Map.groupBy(inYear, s => s.m).values()].map(inMonth =>
-      card(monthLink(inMonth[0]), inMonth[0].photos[0], monthName(inMonth[0]), total(inMonth))).join('')}</div></section>`).join('')
+      card(inMonth.length > 1 ? monthLink(inMonth[0]) : `#/f/${inMonth[0].id}`, inMonth[0].photos[0], monthName(inMonth[0]), total(inMonth))).join('')}</div></section>`).join('')
 }
 
-const day = s => s.d && s.m ? `${s.d} ${MONTHS[s.m - 1]}` : ''
-function monthPage(list) {
-  return `<div class="head"><h1>${monthTitle(list[0])}</h1><p>${esc(list[0].client)}, ${total(list)}</p></div>` +
-    (list.length > 1 ? `<div class="jump"><h2>Go to a photo shoot</h2><div>${list.map(s => `<button data-jump="${s.id}">${day(s) ? `<b>${day(s)}</b>` : ''}${esc(s.title)}</button>`).join('')}</div>
-      <select aria-label="Go to a photo shoot"><option value="">Choose one of ${list.length}</option>${list.map(s => `<option value="${s.id}">${esc([day(s), s.title].filter(Boolean).join(': '))}</option>`).join('')}</select></div>` : '') +
-    list.map(s => `<section class="set" id="set-${s.id}"><div class="set__head"><h2>${day(s) ? `${day(s)} <span>${esc(s.title)}</span>` : esc(s.title)}</h2><p>${count(s.photos.length, 'photo')}${day(s) ? '' : ', day not recorded'}</p></div>${tools(s)}${photos(s)}</section>`).join('')
-}
+const shootCard = s => card(`#/f/${s.id}`, s.photos[0], s.title, `${s.d ? dateText(s) : `${dateText(s)}, day not recorded`}<br>${count(s.photos.length, 'photo')}`)
+const monthPage = list => `<div class="head"><h1>${monthTitle(list[0])}</h1><p>${esc(list[0].client)}, ${total(list)}. Choose a photo shoot to see its photos.</p></div><div class="cards">${list.map(shootCard).join('')}</div>`
 
 const size = bytes => bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${+(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB` : `${(bytes / 1e9).toFixed(1)} GB`
 const tools = s => `<div class="actions">
@@ -154,7 +149,8 @@ const photos = s => {
 
 function renderFolder(s) {
   const from = route.prev && isSearch(Object.fromEntries(new URLSearchParams(route.prev.split('?')[1])))
-  $('folder').innerHTML = `${trail(from ? ['search results', route.prev] : [monthTitle(s), monthLink(s)], [s.client, link({ k: s.client })], [monthTitle(s), monthLink(s)], [s.title])}<div class="head">
+  const only = filtered({ k: s.client, y: String(s.y), m: String(s.m || 0) }).length < 2   // its month card opened this page directly
+  $('folder').innerHTML = `${trail(from ? ['search results', route.prev] : only ? [s.client, link({ k: s.client })] : [monthTitle(s), monthLink(s)], [s.client, link({ k: s.client })], [monthTitle(s), monthLink(s)], [s.title])}<div class="head">
     <h1>${esc(s.title)}</h1>
     <p>${esc(s.client)}, ${dateText(s)}, ${count(s.photos.length, 'photo')}</p></div>${tools(s)}${photos(s)}`
 }
@@ -249,13 +245,12 @@ $('clear').onclick = () => { $('q').value = ''; for (const e of Object.values(se
 $('sort').onchange = renderClients
 document.addEventListener('click', e => {
   const on = name => e.target.closest?.(`[data-${name}]`), byId = id => shoots.find(s => s.id === id)
-  const z = on('zip'), b = on('i'), j = on('jump'), c = on('copy'), m = on('more')
+  const z = on('zip'), b = on('i'), c = on('copy'), m = on('more')
   if (z && source.saveZip) {
     e.preventDefault()
     const s = byId(z.dataset.zip), date = [s.y, s.m, s.d].filter(Boolean).map(n => String(n).padStart(2, '0')).join('-')
     saveZip(z, s, `${s.client} ${date} ${s.title}`)
   } else if (z || on('one')) toast('Your download is starting. Look in the Downloads folder.')
-  if (j) $('set-' + j.dataset.jump).scrollIntoView()
   if (b) { current = byId(b.dataset.set); show(+b.dataset.i); openDialog($('box')) }
   if (c) {
     const url = `${location.origin}${location.pathname}#/f/${c.dataset.copy}`
@@ -270,7 +265,6 @@ document.addEventListener('click', e => {
   }
 })
 document.addEventListener('change', e => {
-  if (e.target.closest('.jump') && e.target.value) { $('set-' + e.target.value).scrollIntoView(); e.target.value = '' }
   if (!e.target.dataset.pick) return
   const p = shoots.find(s => s.id === e.target.dataset.pick).photos[e.target.dataset.n]
   e.target.checked ? picked.set(p[0], p) : picked.delete(p[0])
