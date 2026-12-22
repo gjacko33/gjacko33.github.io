@@ -31,8 +31,8 @@ async function load() {
 }
 
 const logo = c => {
-  const names = c.split(' x ')   // a joint client shows both logos
-  return names.every(n => logos[slug(n)]) ? names.map(n => `<img src="${logos[slug(n)]}" alt="${esc(n)}">`).join('') : ''
+  const names = c.split(' x '), file = n => (names[1] && logos[slug(n) + '-cube']) || logos[slug(n)]   // a joint client shows both symbols with an x between
+  return names.every(file) ? names.map(n => `<img src="${file(n)}" alt="${esc(n)}">`).join('<b class="x" aria-hidden="true">×</b>') : ''
 }
 
 // One letter wrong, missing or extra, so "illumo" still finds "iilumo".
