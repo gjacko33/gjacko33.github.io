@@ -399,6 +399,84 @@ stage.onpointerup = e => {
 }
 addEventListener('resize', () => { if ($('box').open) place() })
 
+// Lightning strikes the bolt on the home page: a random forked path, one bright flash with a softer echo, then sparks.
+const sky = $('sky'), ink = sky.getContext('2d'), rand = (a, b) => a + Math.random() * (b - a)
+let forks = [], sparks = [], hit
+
+function fork(x1, y1, x2, y2, width, depth) {
+  let points = [[x1, y1], [x2, y2]]
+  for (let jag = Math.hypot(x2 - x1, y2 - y1) * .11; jag > .7; jag *= .54) {
+    points = points.flatMap((p, i) => {
+      const q = points[i + 1]
+      if (!q) return [p]
+      const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, off = rand(-jag, jag)
+      return [p, [(p[0] + q[0]) / 2 - dy / len * off, (p[1] + q[1]) / 2 + dx / len * off]]
+    })
+  }
+  forks.push({ points, width, tip: depth > 0 })
+  if (depth > 2) return
+  const angle = Math.atan2(y2 - y1, x2 - x1), long = Math.hypot(x2 - x1, y2 - y1)
+  for (let n = [6, 3, 1][depth]; n--;) {
+    const at = rand(.08, .8), [x, y] = points[Math.floor(at * points.length)], turn = angle + rand(.3, .85) * (Math.random() < .5 ? -1 : 1), reach = long * rand(.16, .42) * (1.1 - at * .6)
+    fork(x, y, x + Math.cos(turn) * reach, y + Math.sin(turn) * reach, width * rand(.35, .6), depth + 1)
+  }
+}
+
+function aim() {
+  const s = sky.getBoundingClientRect(), b = $('bolt').getBoundingClientRect(), sharp = Math.min(2, devicePixelRatio)
+  sky.width = s.width * sharp; sky.height = s.height * sharp; ink.setTransform(sharp, 0, 0, sharp, 0, 0)
+  hit = { x: b.left - s.left + b.width * .3, y: b.top - s.top + b.height * .3, w: b.width }
+  forks = []
+  fork(hit.x - rand(150, 260), -30, hit.x, hit.y, 2, 0)
+  sparks = Array.from({ length: 34 }, () => ({ angle: rand(-3.3, -.6), speed: rand(60, 330), life: rand(300, 950) }))
+}
+
+function drawStrike(ms) {
+  const after = ms - 80, flash = after < 0 ? 0 : Math.max(Math.exp(-after / 110), after < 170 ? 0 : .55 * Math.exp(-(after - 170) / 190))
+  ink.clearRect(0, 0, sky.width, sky.height)
+  ink.globalCompositeOperation = 'lighter'
+  ink.lineCap = ink.lineJoin = 'round'
+  const glow = ink.createRadialGradient(hit.x + hit.w * .2, hit.y + hit.w * .2, 0, hit.x + hit.w * .2, hit.y + hit.w * .2, hit.w * 1.7)
+  glow.addColorStop(0, `rgba(255,205,60,${.42 * flash})`); glow.addColorStop(.4, `rgba(255,180,20,${.13 * flash})`); glow.addColorStop(1, 'rgba(255,170,0,0)')
+  ink.fillStyle = glow; ink.fillRect(0, 0, sky.width, sky.height)
+  const light = after < 0 ? .55 : flash, grown = Math.min(1, ms / 80)
+  if (light > .02) for (const [spread, rgb, alpha] of [[22, '255,140,0', .03], [12, '255,180,0', .06], [6, '255,210,40', .14], [2.6, '255,236,130', .5], [1, '255,255,240', 1]]) {
+    for (const { points, width, tip } of forks) {
+      const end = Math.ceil(points.length * grown), piece = Math.max(2, Math.ceil(points.length / 6))
+      for (let i = 0; i < end - 1; i += piece) {   // branches get thinner and fainter towards the tip
+        const fade = tip ? 1 - i / points.length * .85 : 1
+        ink.strokeStyle = `rgba(${rgb},${alpha * light * fade * Math.min(1, .35 + width / 2)})`
+        ink.lineWidth = Math.max(.5, width * fade * spread)
+        ink.beginPath()
+        points.slice(i, Math.min(end, i + piece + 1)).forEach(([x, y]) => ink.lineTo(x, y))
+        ink.stroke()
+      }
+    }
+  }
+  if (after > 0) for (const { angle, speed, life } of sparks) {
+    const spot = t => [hit.x + Math.cos(angle) * speed * t * (1 - t * .35), hit.y + Math.sin(angle) * speed * t * (1 - t * .35) + 260 * t * t]
+    if (after > life) continue
+    ink.strokeStyle = `rgba(255,${200 + 40 * (1 - after / life)},90,${(1 - after / life) ** 1.5})`
+    ink.lineWidth = 1.4
+    ink.beginPath(); ink.moveTo(...spot(after / 1000)); ink.lineTo(...spot(Math.max(0, after - 22) / 1000)); ink.stroke()
+  }
+  $('bolt').style.filter = flash > .02 ? `brightness(${1 + 1.1 * flash})` : ''
+}
+
+function strike() {
+  if (document.hidden || !sky.offsetWidth || scrollY > 300) return
+  aim()
+  let ms = 0, last
+  const frame = now => {   // a slow frame delays the strike instead of skipping the flash
+    ms += Math.min(34, now - (last ?? now)); last = now
+    drawStrike(ms)
+    if (ms < 1100) requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+if (matchMedia('(prefers-reduced-motion:reduce)').matches) $('bolt').pause()
+else { setTimeout(strike, 700); setInterval(strike, 8000) }
+
 $('skip').onclick = e => { e.preventDefault(); $('main').focus() }
 $('totop').onclick = () => { scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
 addEventListener('scroll', () => { $('float').hidden = scrollY < innerHeight * 1.2 }, { passive: true })
