@@ -262,7 +262,7 @@ document.addEventListener('click', e => {
     const s = byId(z.dataset.zip), date = [s.y, s.m, s.d].filter(Boolean).map(n => String(n).padStart(2, '0')).join('-')
     saveZip(z, s, `${s.client} ${date} ${s.title}`)
   } else if (z || on('one')) toast('Your download is starting. Look in the Downloads folder.')
-  if (b) { current = byId(b.dataset.set); show(+b.dataset.i); openDialog($('box')) }
+  if (b) { current = byId(b.dataset.set); show(+b.dataset.i); openDialog($('box')); if (e.pointerType !== 'touch') lastTap = e.timeStamp }
   if (c) {
     const url = `${location.origin}${location.pathname}#/f/${c.dataset.copy}`
     navigator.clipboard.writeText(url).then(() => toast('Link copied. Paste it into a message or email.'), () => prompt('Copy this link:', url))
@@ -371,6 +371,10 @@ $('box').addEventListener('wheel', e => {
   if (stage.contains(e.target)) zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * (e.ctrlKey ? .012 : .005)), e.clientX, e.clientY)
 }, { passive: false })
 const spread = ([a, b]) => ({ d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+const onPhoto = e => {
+  const r = stage.getBoundingClientRect(), [w, h] = photoSize()
+  return zoom > 1 || (Math.abs(e.clientX - r.left - r.width / 2) <= w / 2 && Math.abs(e.clientY - r.top - r.height / 2) <= h / 2)
+}
 stage.onpointerdown = e => {
   if (e.button) return
   if (!fingers.size) { moved = 0; startX = e.clientX; pinched = false }
@@ -380,7 +384,7 @@ stage.onpointerdown = e => {
 }
 stage.onpointermove = e => {
   const last = fingers.get(e.pointerId)
-  if (!last) return
+  if (!last) return stage.classList.toggle('off-photo', !onPhoto(e))   // no zoom cursor on the black area
   const before = fingers.size === 2 && spread([...fingers.values()])
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
   moved += Math.hypot(e.clientX - last.x, e.clientY - last.y)
@@ -403,9 +407,12 @@ stage.onpointerup = e => {
     if (e.pointerType === 'touch' && zoom === 1 && Math.abs(swipe) > 50) show(at + (swipe < 0 ? 1 : -1))
     return
   }
-  const r = stage.getBoundingClientRect(), [w, h] = photoSize()
-  if (zoom === 1 && (Math.abs(e.clientX - r.left - r.width / 2) > w / 2 || Math.abs(e.clientY - r.top - r.height / 2) > h / 2)) return $('box').close()
-  if (e.timeStamp - lastTap < 350) { zoom > 1 ? fit() : zoomBy(2.5, e.clientX, e.clientY); lastTap = 0 } else lastTap = e.timeStamp
+  // One click with a mouse, two taps with a finger. The second click of a double-click does nothing.
+  const mouse = e.pointerType === 'mouse', again = e.timeStamp - lastTap < 350
+  lastTap = again ? 0 : e.timeStamp
+  if (mouse && again) return
+  if (!onPhoto(e)) return $('box').close()
+  if (mouse || again) zoom > 1 ? fit() : zoomBy(2.5, e.clientX, e.clientY)
 }
 addEventListener('resize', () => { if ($('box').open) place() })
 

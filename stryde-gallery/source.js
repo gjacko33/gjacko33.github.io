@@ -1,7 +1,7 @@
 // Website version: no server and no PIN, so anyone with the address can open it.
 
 // Browsers may keep an old page for 10 minutes. If a newer one is published, load it, once per version.
-const VERSION = 'mxyh54q1'   // publish.mjs fills this in
+const VERSION = 'mxyhf4lm'   // publish.mjs fills this in
 function reloadFor(version) {
   if (sessionStorage.getItem('stryde-version') === version) return
   sessionStorage.setItem('stryde-version', version)
@@ -34,7 +34,7 @@ const kind = name => /\.png$/i.test(name) ? 'rj' : 'rw'
 
 const source = {
   async archive() {
-    const r = await fetch('archive.bin?v=mxyh54q1')
+    const r = await fetch('archive.bin?v=mxyhf4lm')
     if (!r.ok) throw new Error(r.status)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
   },

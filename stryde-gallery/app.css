@@ -81,8 +81,7 @@ select{padding:0 38px 0 14px;appearance:none;background-image:url("data:image/sv
 .client,.card{display:flex;flex-direction:column;min-width:0;overflow:hidden;color:var(--mute);font-size:16px;line-height:1.5;transition:transform .45s var(--ease)}
 .client:hover,.card:hover{transform:translateY(-4px)}.client:hover::before,.card:hover::before{background:var(--y)}
 .client__logo{height:140px;display:grid;place-items:center;padding:26px;font:500 24px/1.15 var(--head);letter-spacing:-.02em;text-align:center;color:#fff}
-/* Some logo files have a solid black background; lighten hides it without changing the logo colors */
-.client__logo img{mix-blend-mode:lighten;width:calc(var(--s,1.7)*84px);height:auto;max-width:100%}
+.client__logo img{width:calc(var(--s,1.7)*84px);height:auto;max-width:100%}
 .client__logo:has(.x){display:flex;justify-content:center;gap:16px}.client__logo:has(.x) img{flex:0 1 70px;min-width:0}
 .x{font:400 28px/1 var(--head);color:#fff}
 .card__cover{display:block;aspect-ratio:4/3;overflow:hidden;background:var(--ink-3)}
@@ -152,7 +151,7 @@ dialog::backdrop{background:rgba(0,0,0,.8)}
 .box__bar span{color:var(--mute);font-size:16px}
 .box__stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .box__stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;pointer-events:none}
-.box__stage.is-zoomed{cursor:grab}
+.box__stage{cursor:zoom-in}.box__stage.off-photo{cursor:default}.box__stage.is-zoomed{cursor:zoom-out}
 .box__stage.is-zoomed:active{cursor:grabbing}
 .box__foot{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:12px 24px;padding:14px var(--gut) calc(14px + env(safe-area-inset-bottom))}
 #boxpos{white-space:nowrap;font-variant-numeric:tabular-nums}#boxpos i{font-style:normal}
