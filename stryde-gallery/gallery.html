@@ -6,12 +6,17 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Stryde Gallery</title>
+<meta name="description" content="Every finished Stryde photo, sorted by client and date.">
+<meta property="og:title" content="Stryde Gallery">
+<meta property="og:description" content="Every finished Stryde photo, sorted by client and date.">
+<meta property="og:image" content="https://gjacko33.github.io/stryde-gallery/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="logos/stryde.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&family=Inter:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=mxygjfp5">
+<link rel="stylesheet" href="app.css?v=mxyh54q1">
 </head>
 <body>
 <svg hidden><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 5H5v14h14v-3M13 4h7v7m0-7-9 9"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol></svg>
@@ -30,7 +35,7 @@
       <div>
         <p class="chip" id="updated" hidden></p>
         <h1 id="heading">Graded <span class="grad-text">Archive</span></h1>
-        <p class="hero__sub">Every finished photo, sorted by client and date. Choose a client below, or search for a name, car or date.</p>
+        <p class="hero__sub">Every finished photo, sorted by client and date. <span>Choose a client below, or search for a name, car or date.</span></p>
       </div>
       <video class="hero__bolt" id="bolt" poster="bolt.webp" width="520" height="520" autoplay muted loop playsinline aria-hidden="true"><source src="bolt.mp4" type="video/mp4"></video>
       <canvas class="hero__sky" id="sky" aria-hidden="true"></canvas>
@@ -44,10 +49,11 @@
       <label>Month<select name="m"></select></label>
       <label>Day<select name="d"></select></label>
       <button class="btn btn--grad">Search</button>
-      <p class="tools__count"><span id="count" role="status">Loading photos…</span><button type="button" class="link" id="clear" hidden>Clear search and filters</button></p>
+      <div class="tools__active" id="active"></div>
+      <p class="tools__count" id="counter"><span id="count" role="status">Loading photos…</span><button type="button" class="link" id="clear" hidden>Clear search and filters</button></p>
     </form>
     <section id="home" hidden>
-      <div class="bar"><h2>Choose a client</h2><label>Sort by<select id="sort"><option value="az">Name, A to Z</option><option value="new">Newest photos first</option><option value="most">Most photos first</option></select></label></div>
+      <div class="bar"><h2>Choose a client</h2><label><span>Sort by</span><select id="sort"><option value="az">A to Z</option><option value="new">Newest first</option><option value="most">Most photos</option></select></label></div>
       <div class="clients" id="clients"></div>
     </section>
     <div id="results"></div>
@@ -92,7 +98,7 @@
   </div>
 </dialog>
 
-<script src="source.js?v=mxygjfp5"></script>
-<script src="app.js?v=mxygjfp5"></script>
+<script src="source.js?v=mxyh54q1"></script>
+<script src="app.js?v=mxyh54q1"></script>
 </body>
 </html>

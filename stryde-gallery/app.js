@@ -19,7 +19,7 @@ async function load() {
   const data = await source.archive()
   if (!data) return new Promise(() => {})   // locked: the page is already going to the PIN page
   ;({ shoots, logos } = data)
-  $('updated').textContent = `Updated ${new Date(data.built).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
+  $('updated').textContent = `${count(sum(shoots), 'photo')}, updated ${new Date(data.built).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`
   $('updated').hidden = false
   if (!source.refresh) $('refresh')?.remove()
   for (const s of shoots) {
@@ -75,6 +75,7 @@ function trail([name, href], ...steps) {
   $('floatback').href = href
   return `<div class="trail"><a class="btn btn--line" href="${esc(href)}" data-back>${ico('left')}Back to ${esc(name)}</a><nav class="crumbs" aria-label="Breadcrumb">${[['All clients', '#/'], ...steps].map(([name, href]) => href ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`).join('')}</nav></div>`
 }
+const NAMES = ['k', 'y', 'm', 'd'], filterText = (n, v) => n === 'd' ? `Day ${v}` : n === 'm' ? MONTHS[v - 1] || 'Month not recorded' : v
 const isSearch = f => f.q || f.d || (f.m && !f.y) || (f.y && !f.k)
 
 const SORT = {
@@ -85,7 +86,7 @@ const SORT = {
 function renderClients() {
   $('clients').innerHTML = [...Map.groupBy(shoots, s => s.client)].sort((a, b) => az(a[0], b[0])).sort(SORT[$('sort').value]).map(([c, list]) => `<a class="client" href="${esc(link({ k: c }))}">
       <span class="client__logo">${logo(c) || esc(c)}</span>
-      <span class="client__text"><b>${esc(c)}</b><span>${count(sum(list), 'photo')}</span><span><i>Latest: </i>${dateText(list[0], 3)}</span></span></a>`).join('')
+      <span class="client__text">${logo(c) && `<b>${esc(c)}</b>`}<span>${count(sum(list), 'photo')}</span><span><i>Latest: </i>${dateText(list[0], 3)}</span></span></a>`).join('')
 }
 
 function renderBrowse(f) {
@@ -96,7 +97,10 @@ function renderBrowse(f) {
   $('hero').hidden = $('home').hidden = !home
   $('floatback').hidden = home
   $('tools').classList.toggle('tools--inner', !!client)
-  $('clear').hidden = !searching
+  $('clear').hidden = !searching || !list.length
+  $('counter').classList.toggle('sr', !searching || !list.length)   // other pages show the count in their heading
+  // Phones hide the menus, so the filters in use are listed here. A tap removes one.
+  $('active').innerHTML = searching ? NAMES.filter(n => f[n]).map(n => `<button type="button" class="btn btn--line" data-drop="${n}" aria-label="Remove filter: ${esc(filterText(n, f[n]))}">${esc(filterText(n, f[n]))}${ico('x')}</button>`).join('') : ''
   $('qlabel').textContent = f.k ? `Search in ${f.k}` : 'Search all clients'
   if ($('q').value !== (f.q || '')) $('q').value = f.q || ''
   // Each filter only offers what the ones before it leave.
@@ -115,9 +119,9 @@ function renderBrowse(f) {
   $('results').innerHTML = [...Map.groupBy(list, s => s.client)].sort((a, b) => az(a[0], b[0])).map(([c, own]) => `<section class="group"><h2>${esc(c)}</h2><div class="cards">${own.map(shootCard).join('')}</div></section>`).join('')
 }
 
-const NONE = '<div class="empty"><b>No photos found</b>Check the spelling, try fewer words, or click “Clear search and filters” above.</div>'
+const NONE = '<div class="empty"><b>No photos found</b>Check the spelling or try fewer words.<button class="btn btn--line" data-drop="all">Clear search and filters</button></div>'
 const card = (href, cover, title, text) => `<a class="card" href="${esc(href)}">
-  <span class="card__cover"><img src="${source.thumb(cover[0])}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></span>
+  <span class="card__cover"><img src="${source.thumb(...cover)}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></span>
   <span class="card__text"><b>${esc(title)}</b>${text}</span></a>`
 
 function clientPage(list) {
@@ -140,7 +144,7 @@ const tools = s => `<div class="actions">
 
 const FIRST = 20, expanded = new Set(), picked = new Map()   // picked: photo id -> photo
 const tile = (s, p, i) => `<div class="photo">
-  <button class="photo__open" data-set="${s.id}" data-i="${i}" aria-label="Open ${esc(p[1])}"><img src="${source.thumb(p[0])}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></button>
+  <button class="photo__open" data-set="${s.id}" data-i="${i}" aria-label="Open ${esc(p[1])}"><img src="${source.thumb(...p)}" crossorigin="anonymous" alt="" loading="lazy" decoding="async"></button>
   <p><span title="${esc(p[1])}">${esc(p[1])}</span>${size(p[2])}</p>
   <div class="photo__row">${source.saveZip ? `<label><input type="checkbox" data-pick="${s.id}" data-n="${i}" aria-label="Select ${esc(p[1])}"${picked.has(p[0]) ? ' checked' : ''}>Select</label>` : ''}<a href="${source.original(p[0])}" data-one download aria-label="Download ${esc(p[1])}">${ico('dl')}<span>Download</span></a></div></div>`
 const photos = s => {
@@ -189,16 +193,16 @@ function setFilters(replace) {
   renderBrowse(Object.fromEntries(p))
 }
 
-const load1600 = id => Object.assign(new Image(), { crossOrigin: 'anonymous', src: source.preview(id) })
+const load1600 = ([id, name]) => Object.assign(new Image(), { crossOrigin: 'anonymous', src: source.preview(id, name) })
 function show(i) {
   const list = current.photos
   at = (i + list.length) % list.length
-  const [id, name, bytes] = list[at], img = $('boximg'), full = load1600(id)
-  img.src = source.thumb(id)   // small version first, so the photo is there at once
+  const [id, name, bytes] = list[at], img = $('boximg'), full = load1600(list[at])
+  img.src = source.thumb(id, name)   // small version first, so the photo is there at once
   img.alt = name
   sharp = false
   full.onload = () => { if (current?.photos[at]?.[0] === id && !sharp) img.src = full.src }
-  if (list.length > 1) load1600(list[(at + 1) % list.length][0])
+  if (list.length > 1) load1600(list[(at + 1) % list.length])
   $('boxname').textContent = name
   $('boxinfo').textContent = [current.client, current.title, dateText(current), size(bytes)].filter(Boolean).join(', ')
   $('boxpos').innerHTML = `<i>Photo </i>${at + 1} of ${list.length}`
@@ -232,7 +236,6 @@ function renderTray() {
 }
 
 let timer
-const NAMES = ['k', 'y', 'm', 'd']
 $('q').oninput = () => { clearTimeout(timer); timer = setTimeout(() => setFilters(true), 200) }
 form.onsubmit = e => { e.preventDefault(); clearTimeout(timer); setFilters(true); if (matchMedia('(pointer:coarse)').matches) $('q').blur() }
 form.onchange = e => {
@@ -242,11 +245,18 @@ form.onchange = e => {
   for (const n of NAMES) { f[n] = sel[n].value; if (f[n] && !filtered(f).length) f[n] = sel[n].value = '' }
   setFilters()
 }
-$('clear').onclick = () => { $('q').value = ''; for (const e of Object.values(sel)) e.value = ''; setFilters() }
+function drop(name) {
+  if (name === 'all') $('q').value = ''
+  for (const n in sel) if (name === 'all' || n === name) sel[n].value = ''
+  setFilters()
+  $('main').focus({ preventScroll: true })   // the button that was pressed is gone
+}
+$('clear').onclick = () => drop('all')
 $('sort').onchange = renderClients
 document.addEventListener('click', e => {
   const on = name => e.target.closest?.(`[data-${name}]`), byId = id => shoots.find(s => s.id === id)
-  const z = on('zip'), b = on('i'), c = on('copy'), m = on('more')
+  const z = on('zip'), b = on('i'), c = on('copy'), m = on('more'), x = on('drop')
+  if (x) drop(x.dataset.drop)
   if (z && source.saveZip) {
     e.preventDefault()
     const s = byId(z.dataset.zip), date = [s.y, s.m, s.d].filter(Boolean).map(n => String(n).padStart(2, '0')).join('-')
@@ -286,7 +296,7 @@ $('traysave').onclick = () => {
 }
 async function saveZip(b, s, name) {
   if (b.dataset.busy) return
-  const text = b.querySelector('b'), label = text.textContent, total = s.photos.length
+  const text = b.querySelector('b, span'), label = text.textContent, total = s.photos.length
   b.dataset.busy = 1
   text.textContent = `Downloading 0 of ${total}…`
   try {
@@ -339,7 +349,7 @@ function place() {
   stage.classList.toggle('is-zoomed', zoom > 1)
   if (zoom > 1.5 && !sharp) {   // the preview gets soft when enlarged, so fetch a sharper one
     sharp = true
-    const id = current.photos[at][0], img = Object.assign(new Image(), { crossOrigin: 'anonymous', src: source.sharp(id) })
+    const [id, name] = current.photos[at], img = Object.assign(new Image(), { crossOrigin: 'anonymous', src: source.sharp(id, name) })
     img.onload = () => { if (current?.photos[at]?.[0] === id && sharp) $('boximg').src = img.src }
   }
 }
@@ -476,7 +486,10 @@ function strike() {
   requestAnimationFrame(frame)
 }
 if (matchMedia('(prefers-reduced-motion:reduce)').matches) $('bolt').pause()
-else { setTimeout(strike, 700); setInterval(strike, 8000) }
+else {
+  new IntersectionObserver(([e]) => { e.isIntersecting ? $('bolt').play().catch(() => {}) : $('bolt').pause() }).observe($('bolt'))   // saves battery
+  setTimeout(strike, 700); setInterval(strike, 8000)
+}
 
 // Phones: the client, year, month and day menus stay hidden until asked for
 $('more').onclick = () => {
@@ -513,4 +526,4 @@ if ($('refresh')) $('refresh').onclick = async () => {
   setTimeout(() => { b.textContent = 'Refresh' }, 4000)
 }
 addEventListener('hashchange', route)
-load().then(route).catch(() => { $('count').textContent = 'The archive did not load. Check that the gallery is running, then reload the page.' })
+load().then(route).catch(() => { $('counter').classList.remove('sr'); $('count').textContent = 'The archive did not load. Check that the gallery is running, then reload the page.' })
