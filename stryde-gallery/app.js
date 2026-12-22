@@ -478,6 +478,19 @@ function strike() {
 if (matchMedia('(prefers-reduced-motion:reduce)').matches) $('bolt').pause()
 else { setTimeout(strike, 700); setInterval(strike, 8000) }
 
+// Phones: the client, year, month and day menus stay hidden until asked for
+$('more').onclick = () => {
+  const open = form.classList.toggle('tools--open')
+  $('more').setAttribute('aria-expanded', open)
+  $('more').querySelector('use').setAttribute('href', open ? '#i-minus' : '#i-plus')
+  $('more').querySelector('span').textContent = open ? 'Hide details' : 'Detailed search'
+}
+
+// Every logo gets the same area, so wide and square ones look equally big
+document.addEventListener('load', e => {
+  if (e.target.matches?.('.client__logo img, .head__logo img')) e.target.style.setProperty('--s', Math.sqrt(e.target.naturalWidth / e.target.naturalHeight))
+}, true)
+
 $('skip').onclick = e => { e.preventDefault(); $('main').focus() }
 $('totop').onclick = () => { scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
 addEventListener('scroll', () => { $('float').hidden = scrollY < innerHeight * 1.2 }, { passive: true })
