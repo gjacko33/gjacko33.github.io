@@ -1,7 +1,7 @@
 // Website version: no server and no PIN, so anyone with the address can open it.
 
 // Browsers may keep an old page for 10 minutes. If a newer one is published, load it, once per version.
-const VERSION = 'mxwsxsuz'   // publish.mjs fills this in
+const VERSION = 'mxyecxmr'   // publish.mjs fills this in
 function reloadFor(version) {
   if (sessionStorage.getItem('stryde-version') === version) return
   sessionStorage.setItem('stryde-version', version)
@@ -31,12 +31,13 @@ function zip(files) {
 
 const source = {
   async archive() {
-    const r = await fetch('archive.bin?v=mxwsxsuz')
+    const r = await fetch('archive.bin?v=mxyecxmr')
     if (!r.ok) throw new Error(r.status)
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()
   },
   thumb: id => `https://lh3.googleusercontent.com/d/${id}=w480-rw-l70`,
   preview: id => `https://lh3.googleusercontent.com/d/${id}=w1600-rw-l75`,
+  sharp: id => `https://lh3.googleusercontent.com/d/${id}=w3200-rw-l80`,
   original: id => `https://lh3.googleusercontent.com/d/${id}=d`,
   async saveZip(shoot, name, progress) {
     const files = [], failed = [], todo = shoot.photos.map((p, i) => [i, ...p])

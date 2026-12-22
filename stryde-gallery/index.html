@@ -8,37 +8,47 @@
 <title>Stryde Gallery</title>
 <meta name="theme-color" content="#0a0a0a">
 <link rel="icon" href="logos/stryde.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=mxwsxsuz">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=mxyecxmr">
 </head>
 <body>
+<svg hidden><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol><symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 5H5v14h14v-3M13 4h7v7m0-7-9 9"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol></svg>
+<a class="skip" href="#main" id="skip">Skip to the photos</a>
 <header class="nav">
   <div class="nav__inner">
     <a href="#/" class="logo" aria-label="Stryde Gallery, home"><img src="logos/stryde.png" alt=""><span>TRYDE</span><em>Gallery</em></a>
-    <a class="nav__link" href="#/">Clients</a>
+    <a class="nav__link" href="#/">All clients</a>
+    <button class="btn btn--line" id="helpopen">How to use</button>
     <button class="btn btn--line" id="refresh" title="Check Drive for new graded folders">Refresh</button>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <section id="browse">
-    <div class="hero" id="top">
-      <p class="chip" id="updated" hidden></p>
-      <h1 id="heading">Graded <span class="grad-text">Archive</span></h1>
-      <img class="hero__bolt" src="bolt.webp" alt="" width="900" height="900">
-      <form class="search" role="search" id="searchform">
-        <input id="q" type="search" placeholder="Search client, date or file" aria-label="Search photos" autocomplete="off">
-      </form>
-      <div class="filters" id="filters">
-        <label>Client<select name="k"></select></label>
-        <label>Year<select name="y"></select></label>
-        <label>Month<select name="m"></select></label>
-        <label>Day<select name="d"></select></label>
-        <button type="button" class="link" id="clear">Clear filters</button>
+    <div class="hero" id="hero">
+      <div>
+        <p class="chip" id="updated" hidden></p>
+        <h1 id="heading">Graded <span class="grad-text">Archive</span></h1>
+        <p class="hero__sub">Every finished photo, sorted by client and date. Choose a client below, or search for a name, car or date.</p>
       </div>
-      <p class="count" id="count" aria-live="polite">Loading archive…</p>
+      <img class="hero__bolt" src="bolt.webp" alt="" width="900" height="900">
     </div>
-    <div class="clients" id="clients"></div>
+    <div id="trail"></div>
+    <form class="tools" role="search" id="tools" aria-label="Find photos">
+      <label class="tools__q"><span id="qlabel">Search</span><input id="q" type="search" placeholder="Try: Skoda, or 15 December" autocomplete="off" spellcheck="false"></label>
+      <label>Client<select name="k"></select></label>
+      <label>Year<select name="y"></select></label>
+      <label>Month<select name="m"></select></label>
+      <label>Day<select name="d"></select></label>
+      <button class="btn btn--grad">Search</button>
+      <p class="tools__count"><span id="count" role="status">Loading photos…</span><button type="button" class="link" id="clear" hidden>Clear search and filters</button></p>
+    </form>
+    <section id="home" hidden>
+      <div class="bar"><h2>Choose a client</h2><label>Sort by<select id="sort"><option value="az">Name, A to Z</option><option value="new">Newest photos first</option><option value="most">Most photos first</option></select></label></div>
+      <div class="clients" id="clients"></div>
+    </section>
     <div id="results"></div>
   </section>
   <section id="folder" hidden></section>
@@ -47,25 +57,60 @@
 <footer class="footer">
   <div class="footer__inner">
     <a href="#/" class="logo" aria-label="Stryde Gallery, home"><img src="logos/stryde.png" alt=""><span>TRYDE</span><em>Gallery</em></a>
-    <nav aria-label="Footer"><a href="#/">Clients</a><a href="https://www.strydedigital.com.au/" target="_blank" rel="noreferrer">strydedigital.com.au</a></nav>
+    <nav aria-label="Footer"><a href="#/">All clients</a><a href="https://www.strydedigital.com.au/" target="_blank" rel="noreferrer">strydedigital.com.au</a></nav>
     <span>© 2026 STRYDE Digital</span>
   </div>
 </footer>
 
-<dialog id="box" aria-label="Photo preview">
+<div class="tray" id="tray" hidden>
+  <p><b id="traycount" role="status"></b><span>They download together as one zip file.</span></p>
+  <button class="btn btn--line" id="trayclear" aria-label="Clear selection">Clear</button>
+  <button class="btn btn--grad" id="traysave"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg><b>Download selected</b></button>
+</div>
+<div class="float" id="float" hidden><a class="btn btn--line" id="floatback" data-back><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>Back</a><button class="btn btn--line" id="totop"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>Top</button></div>
+<p class="toast" id="toast" role="status" hidden></p>
+
+<dialog id="box" aria-label="Photo viewer">
   <div class="box__bar">
-    <p><b id="boxname"></b><span id="boxpos"></span></p>
-    <a class="link" id="boxdrive" target="_blank" rel="noreferrer">Open in Drive <i>↗</i></a>
-    <a class="btn btn--grad" id="boxdl" download>Download</a>
-    <button class="btn btn--line" id="boxclose">Close</button>
+    <p><b id="boxname"></b><span id="boxinfo"></span></p>
+    <a class="btn btn--line" id="boxdrive" target="_blank" rel="noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>Comment in Drive</a>
+    <a class="btn btn--grad" id="boxdl" data-one download><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg>Download</a>
+    <button class="btn btn--line" id="boxclose" autofocus><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Close</button>
   </div>
-  <div class="box__stage">
-    <button class="box__nav" id="prev" aria-label="Previous photo">‹</button>
-    <img id="boximg" alt="" crossorigin="anonymous">
-    <button class="box__nav" id="next" aria-label="Next photo">›</button>
+  <div class="box__stage" id="stage"><img id="boximg" alt="" crossorigin="anonymous" draggable="false"></div>
+  <div class="box__foot">
+    <button class="btn btn--line" id="prev"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg>Previous</button>
+    <span id="boxpos" role="status"></span>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button id="zoomout" aria-label="Zoom out" title="Zoom out"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+      <output id="zoomtext">100%</output>
+      <button id="zoomin" aria-label="Zoom in" title="Zoom in"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button id="zoomfit" title="Show the whole photo"><svg class="ico" aria-hidden="true"><use href="#i-fit"/></svg>Fit</button>
+    </div>
+    <button class="btn btn--line" id="next">Next<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
   </div>
 </dialog>
-<script src="source.js?v=mxwsxsuz"></script>
-<script src="app.js?v=mxwsxsuz"></script>
+
+<dialog id="help" aria-labelledby="helptitle">
+  <h2 id="helptitle" tabindex="-1" autofocus>How to use the gallery</h2>
+  <ol>
+    <li><b>Find your photos</b>Choose a client, then a month. You can also type a name, car or date in the search box.</li>
+    <li><b>See a photo bigger</b>Click the photo. Use Previous and Next to look through the rest.</li>
+    <li><b>Zoom in</b>Click + and −, scroll your mouse wheel, or pinch with two fingers. Drag the photo to move around. Click Fit to see all of it again.</li>
+    <li><b>Leave a comment</b>Open a photo and click Comment in Drive. The photo opens in Google Drive, where you sign in and write your comment.</li>
+    <li><b>Download one photo</b>Click Download under the photo.</li>
+    <li id="helpselect"><b>Download a few photos</b>Tick Select under each photo you want, then click Download selected at the bottom.</li>
+    <li><b>Download a whole photo shoot</b>Click Download all. You get one zip file in your Downloads folder. Double-click it to open the photos.</li>
+  </ol>
+  <h3>What the words mean</h3>
+  <dl>
+    <dt>Graded</dt><dd>The finished photo, with colour and light corrected.</dd>
+    <dt>RAW files</dt><dd>The original camera files before editing. They are large and need photo software to open.</dd>
+    <dt>Photo shoot</dt><dd>Photos taken together for one job.</dd>
+  </dl>
+  <button class="btn btn--grad" id="helpclose">Got it</button>
+</dialog>
+<script src="source.js?v=mxyecxmr"></script>
+<script src="app.js?v=mxyecxmr"></script>
 </body>
 </html>
