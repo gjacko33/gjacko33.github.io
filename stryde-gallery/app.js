@@ -427,7 +427,7 @@ function aim() {
   sky.width = s.width * sharp; sky.height = s.height * sharp; ink.setTransform(sharp, 0, 0, sharp, 0, 0)
   hit = { x: b.left - s.left + b.width * .3, y: b.top - s.top + b.height * .3, w: b.width }
   forks = []
-  fork(hit.x - rand(150, 260), -30, hit.x, hit.y, 2, 0)
+  fork(hit.x - b.width * (innerWidth > 700 ? rand(.6, 1) : rand(.1, .5)), -30, hit.x, hit.y, 2, 0)
   sparks = Array.from({ length: 34 }, () => ({ angle: rand(-3.3, -.6), speed: rand(60, 330), life: rand(300, 950) }))
 }
 
